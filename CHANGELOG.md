@@ -4,6 +4,7 @@ Entries are factual and ordered newest first. There are no tagged releases yet; 
 
 ## Unreleased
 
+- **Look photo resample accepts a mipmapped photo (2026-12-16, browser-unverified).** The look bridge's GPU photo resample (`src/lib/gpu/look/photo-resample.ts`) imported its source as a one-level texture, so every still photo (full mip chain) failed graph validation with `GPUCommandGraph texture "src" has incompatible mipLevels (12 !== 1)` and the bridge's photo grid stayed empty; only the live video texture (no mips) passed. The import and the graph cache key now carry the source's mip level count. `scripts/gpu/look-photo-resample-dawn.ts` uses a mipmapped source like the engine's.
 - **nn GPU kernels, depth net 14 to 20% faster (2026-10-02, browser-unverified).** Measured over Dawn on an M3 Pro, median of 4 interleaved rounds of 5: liveFast 54 to 46 ms, live 78 to 62 ms, 1200 tokens 212 to 170 ms.
   - Conv: a replicate pad feeding a conv folds into its loads and a residual add folds into its store (`fuseConv`, 255 to 220 nodes per liveFast forward); conv weights load as vec4 along k.
   - f16 GEMM / conv products (f32 accumulation) are on by default where the device has `shader-f16` (`KernelCaps.f16Math`, also for resident q8 weights): depth median error vs f32 is 0.03% on 12 photos. f16 accumulation stays opt-in (0.4 to 0.6%).

@@ -17,8 +17,9 @@
 //
 // Parity: tolerance level, not bit-identical to photoPixels (a browser's drawImage uses its own
 // resampling filter and colour handling). The footprint is the integer box of boxFootprint, with
-// at most MAX_TAPS_PER_AXIS taps per axis (a stride beyond that), level 0 only (no mips: the live
-// texture has none). scripts/gpu/look-photo-resample-dawn.ts measures the kernel against the CPU
+// at most MAX_TAPS_PER_AXIS taps per axis (a stride beyond that), level 0 only (the live texture
+// has no mips; a still photo's mip chain is imported but not read).
+// scripts/gpu/look-photo-resample-dawn.ts measures the kernel against the CPU
 // box filter (boxResampleRgba).
 import { Buffer, type Device, Texture } from "@luma.gl/core";
 import { cachedGraph } from "../core/graph";
@@ -99,7 +100,9 @@ function resampleGraph(device: Device, source: Texture, w: number, h: number) {
 	return cachedGraph<void>(
 		device,
 		GROUP,
-		`${source.format}:${sw}x${sh}>${w}x${h}`,
+		// every field GPUCommandGraph checks an import against: a still photo carries a mip chain, the
+		// live texture does not, and both can have the same format and size
+		`${source.format}:${sw}x${sh}:${source.mipLevels}>${w}x${h}`,
 		(g) => {
 			const owned: Buffer[] = [];
 			g.own(owned);
@@ -126,6 +129,7 @@ function resampleGraph(device: Device, source: Texture, w: number, h: number) {
 				format: source.format,
 				width: sw,
 				height: sh,
+				mipLevels: source.mipLevels,
 				usage: Texture.SAMPLE,
 			});
 			const dst = g.importTexture({

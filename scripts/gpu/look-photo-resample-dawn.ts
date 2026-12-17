@@ -75,6 +75,9 @@ const source = device.createTexture({
 	format: "rgba8unorm-srgb",
 	width: sw,
 	height: sh,
+	// the engine's still photo carries a full mip chain (deck-webgpu/textures.ts imageTexture); the
+	// kernel reads level 0 only, so the other levels stay unwritten here
+	mipLevels: device.getMipLevelCount(sw, sh),
 	usage: Texture.SAMPLE | Texture.COPY_DST,
 });
 source.writeData(photo.data as never, {
